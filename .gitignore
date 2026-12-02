@@ -1,0 +1,23 @@
+# Archives and restored data (see scripts/fetch_data.py)
+downloads/
+data/
+*.partial
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+
+# LaTeX build files
+supplementary/*.aux
+supplementary/*.bbl
+supplementary/*.blg
+supplementary/*.log
+supplementary/*.out
+supplementary/*.fls
+supplementary/*.fdb_latexmk
+
+# Generated figures
+figures/

@@ -1,0 +1,1001 @@
+\documentclass[10pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\linespread{1.03}
+\usepackage{microtype}
+\usepackage[font=small,labelfont=bf,margin=1em]{caption}
+\usepackage[utf8]{inputenc}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,longtable,array,graphicx}
+\usepackage[round,authoryear]{natbib}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\hypersetup{
+  pdftitle={Supplementary Material: What Do Neural Networks Learn from Distributed Graph Coloring Algorithms?},
+  pdfauthor={Gerardo Dos Ramos, Pedro Montealegre, Martín Ríos-Wilson}
+}
+\usepackage{xurl}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}[proposition]{Lemma}
+\newtheorem{corollary}[proposition]{Corollary}
+\newtheorem{example}[proposition]{Counterexample}
+\newcommand{\A}{\mathcal A}
+
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\makeatletter
+\let\closureinput\@@input
+\makeatother
+\setlength{\emergencystretch}{3em}
+\setlength{\tabcolsep}{4pt}
+\title{Supplementary Material\\[0.5ex]\large What Do Neural Networks Learn from Distributed Graph Coloring Algorithms?}
+\author{%
+  Gerardo Dos Ramos, Pedro Montealegre, and Martín Ríos-Wilson\\[0.5ex]
+  {\small Facultad de Ingeniería y Ciencias, Universidad Adolfo Ibáñez}%
+}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent This document contains the appendices of the paper. Section,
+table, figure, and equation numbers without a letter refer to the main
+paper; numbers that start with a letter refer to this document.
+
+\appendix
+\numberwithin{equation}{section}
+\numberwithin{proposition}{section}
+\numberwithin{table}{section}
+\numberwithin{figure}{section}
+\section{Formal Results}\label{app:formal}
+This appendix collects the exact teacher rules, their conditional
+guarantees, and the representation and probability results used in the
+main text. The guarantees are conditional on the stated hypotheses.
+
+\subsection{Exact rules and conditional guarantees}\label{app:teachers}
+Throughout, we assume finite simple graphs, proper partial states where
+required, declared lists of size at least $d(v)+1$, coherent
+observations, and the specified synchronous exchanges and schedules.
+Domain guards in the code and independent scalar tests complement these
+arguments.
+\begin{lemma}[Availability]
+For a pending vertex, $|\A_v|\ge |C_v|-(d(v)-d_U(v))\ge d_U(v)+1$.
+\end{lemma}
+\begin{proof}
+Each colored neighbor forbids at most one color. Neighbors that share a
+color forbid fewer, and differing palettes do not affect the count.
+\end{proof}
+
+\paragraph{Luby and Johansson.}
+Proposals avoid fixed colors. The exact rule rejects any color that an
+active neighbor also offers, so no two neighbors write the same color at
+once. Permanent colors persist, which gives safety by induction. For
+progress, we condition on the history and the state before the new
+private inputs are drawn, not on a snapshot that already contains them.
+Let $q_v(c)$ be the proposal law of $v$ and $p_v$ its independent
+participation probability, with these pairs independent across nodes.
+Then
+\begin{equation}\label{eq:progress}
+\Pr(v\text{ commits}\mid S)=p_v\sum_{c\in\A_v}q_v(c)
+\prod_{u\in U_v}(1-p_uq_u(c)).
+\end{equation}
+For uniform proposals and $p_u=1/2$, the chord bound
+$\log(1-x)\ge-2\log(2)x$ on $[0,1/2]$ and Jensen's inequality give
+$\frac12 2^{-d_U(v)/|\A_v|}\ge1/4$. For the always-active Johansson
+variant, each pending neighbor of $v$ has at least two free colors, so
+$q_u(c)\le1/2$, and the same argument gives
+$2^{-2d_U(v)/|\A_v|}\ge1/4$. These bounds are proved for the variants we
+specify, not imported from the theorems for different algorithms
+\citep{luby1993randomness,johansson1999coloring}.
+
+\paragraph{ColorTrials.}
+Let $D\ge\Delta$ be the common preference bound: $D=3$ in the base domain,
+even on graphs of lower degree, and $D=\Delta$ in the extension used for extrapolation.
+Pending nodes draw independent preferences for each color in
+$\{0,\ldots,D\}$. Only pending neighbors for which the color is available
+compete. A vertex chooses the smallest available color that it wins
+strictly; otherwise it waits. Two adjacent vertices therefore cannot both
+win the same color. Fix any $c\in\A_v$. Consider the event that $v$ draws
+preference $D$ while each of its at most $\Delta$ competitors draws a
+smaller one. This event has probability at least
+$\rho_{\rm CT}=(D+1)^{-1}(D/(D+1))^\Delta>0$ for $D>0$. It guarantees that
+$v$ writes, although $v$ may write a smaller color that it also wins.
+Isolated vertices at $\Delta=0$ finish in one step. The argument needs a
+common global preference alphabet; different local alphabets would require
+another analysis. This is a repeated subroutine inspired by symmetry
+breaking \citep{schneider2010symmetry}, not a complexity claim for a full
+multi-phase algorithm.
+
+\paragraph{Random termination.}
+Suppose every pending vertex has conditional progress probability at least
+$\rho>0$ at every reachable state. Iterated conditioning then gives
+$\Pr(T_v>t)\le(1-\rho)^t$ and $\Pr(T>t)\le\min\{1,n(1-\rho)^t\}$. The
+ideal exact rules therefore terminate almost surely. Extrapolation uses a horizon of at least 128 steps. For ColorTrials, the horizon is enlarged
+until this ideal tail bound is at most $10^{-9}$. Neither arbitrary
+learned policies nor finite pseudorandom orbits inherit this result
+automatically.
+
+\paragraph{JP and Greedy.}
+In JP, the pending vertices whose coherent distinct IDs are strict local
+maxima form an independent set. A first-fit color exists by availability.
+The global pending maximum writes at every step, which gives safety and
+termination within $n$ steps. This synchronous variant is inspired by
+\citet{jones1993parallel}. Greedy permits exactly one vertex to write per
+step, in increasing-ID order. First-fit avoids all earlier colors, and the
+coloring completes after $n$ writes. This global schedule is implemented explicitly, which is not a free LOCAL operation.
+
+\paragraph{Speculative GM.}
+The increasing-ID order is split into $\min(4,n)$ balanced blocks. ASSIGN
+visits one position per block simultaneously. A later assignment avoids
+all earlier neighbor colors, so only vertices in the same slot can
+conflict. DETECT marks the smaller-ID endpoint of each edge whose
+endpoints share both color and slot. Every conflict is therefore covered,
+and the unmarked subgraph is proper. Serial repair visits the marked
+vertices once, in increasing-ID order, and each avoids all current
+neighbor colors. The last repaired endpoint of any edge avoids the other
+endpoint, and an edge with no repaired endpoint was already proper. Under
+these sufficient assignment, marking, and free-write hypotheses, the
+procedure is correct within $2\lceil n/\min(4,n)\rceil+m$ steps, where
+$m\le n$ is the number of marked vertices. Because each marked vertex is
+visited only once, a learned repair that fails is not retried at that
+vertex, although a later endpoint may still clear its edge. This is the
+implemented four-block variant \citep{gebremedhin2000scalable}, including
+the supplied barriers and queue. It gives no guarantee for arbitrary
+learned marks.
+
+\paragraph{BE degree-three base case.}
+Distinct IDs serve as initial proper auxiliary colors, and polynomials of
+degree at most four over $\mathbb F_{13}$ encode them. Two different
+neighboring polynomials agree on at most four points. Three neighbors
+therefore block at most twelve points, and since $13>3\cdot4$ a free point
+remains. The selected point and value are encoded below $13^2=169$. A
+second reduction uses polynomials of degree at most two over $\mathbb F_7$.
+It also has a free point, because $7>3\cdot2$, and yields the bound 49.
+Different chosen points give different pairs, and equal points have
+different unblocked values, which proves properness
+\citep{linial1992locality}.
+
+For a bound $B>4$, set $q=\lceil4B/5\rceil$. Colors below $q$ stay. Each
+high old color owns a disjoint block of four options in $[0,q)$; this is
+possible because $4(B-q)\le q$. Three neighbors forbid at most three
+options. Two high neighbors have disjoint blocks, and choosing a free
+option excludes collisions between a high and a low neighbor. The
+sequence $49\to40\to32\to26\to21\to17\to14\to12\to10\to8\to7\to6\to5\to4$
+consists of thirteen KW reductions \citep{kuhn2006complexity}. Decoding
+does not search for a good point or option. This is only the degree-three
+base construction associated with \citet{barenboim2008linear}, not the
+general recursion. At degree four, $13>4\cdot4$ fails, so changing the
+constants would define a different variant.
+
+\subsection{Conditional progress and representation}\label{app:math}
+\begin{proposition}[Diffuse proposals and bounded neighbor offers]\label{prop:diffuse}
+Assume a proper partial state, exact confirmation, independent
+node-private participation/candidate pairs, independence within each
+pair, and proposal support in $\A_u$. For a pending root $v$, suppose
+$q_v(c)\le\beta/|\A_v|$ and $p_uq_u(c)\le\theta<1$ for all
+$u\in U_v,c\in\A_v$, with $\theta>0$. Then
+\[
+\Pr(v\text{ commits}\mid S)\ge
+p_v(1-\theta)^{\beta\sum_{u\in U_v}p_u/(\theta|\A_v|)}.
+\]
+If $0<p_{\min}\le p_u\le p_{\max}<1$, setting $\theta=p_{\max}$ gives
+$p_v(1-p_{\max})^{\beta d_U(v)/|\A_v|}
+\ge p_{\min}(1-p_{\max})^\beta$.
+For always-active uniform Johansson, $\theta=1/2,\beta=1$ gives at least
+$2^{-2d_U(v)/|\A_v|}\ge1/4$.
+\end{proposition}
+\begin{proof}
+The chord bound gives $\log(1-x)\ge ax$ for
+$a=\log(1-\theta)/\theta<0$ and $0\le x\le\theta$.
+Set $\Lambda_c=\sum_{u\in U_v}p_uq_u(c)$. Equation~\eqref{eq:progress}
+is then at least $p_v\sum_cq_v(c)e^{a\Lambda_c}$, which by Jensen's
+inequality is at least $p_ve^{a\sum_cq_v(c)\Lambda_c}$. The weighted load
+is at most $\beta\sum_up_u/|\A_v|$, because each neighbor has at most
+unit mass on $\A_v$. Multiplying by $a<0$ reverses this inequality, which
+proves the first bound. Availability and $\sum_up_u\le p_{\max}d_U(v)$
+give the second. For exact Johansson, a pending neighbor has at least two
+available colors, so $q_u(c)\le1/2$. Isolated vertices use the empty
+product and write with probability $p_v$. These bounds are conditional
+sufficient conditions. They are not properties established uniformly for
+learned checkpoints.
+\end{proof}
+
+\begin{corollary}[Diffuse submass]
+In the case $p_{\max}<1$, if the concentration bound holds only on a
+subset $S_v\subseteq\A_v$ of mass $\eta_v>0$, the lower bound becomes
+$p_v\eta_v(1-p_{\max})^{\beta d_U(v)/(\eta_v|\A_v|)}$.
+A uniform bound $\eta_v\ge\eta>0$ at every reachable state implies
+uniform progress $p_{\min}\eta(1-p_{\max})^{\beta/\eta}$.
+\end{corollary}
+\begin{proof}
+Drop the nonnegative terms outside $S_v$, renormalize by $\eta_v$, and
+repeat the argument. The map $x\mapsto x b^{\beta/x}$ increases for $x>0$
+and $0<b<1$, since its derivative is $b^{\beta/x}(1-\beta\log b/x)>0$.
+\end{proof}
+
+\begin{example}[Safety without useful progress]\label{ex:stalled}
+Consider a clique of $K\ge2$ vertices with $K$ colors. Suppose every vertex
+proposes color zero deterministically and participates with probability
+$1/2$, and exact confirmation rejects conflicts. Progress then requires
+exactly one active vertex. This has probability $K/2^K$, so the expected
+time to the first progress is $2^K/K$. If every vertex is always active,
+no progress ever occurs. A shared uniform candidate draw has uniform
+individual marginals and the same slow behavior. The independence assumed
+in \eqref{eq:progress} therefore cannot be replaced by uniform marginals.
+\end{example}
+
+\begin{proposition}[Canonical finite-type MAX COMMIT]\label{prop:max}
+Assume legal canonical per-color inputs and gating, nonnegative shared
+second messages, componentwise MAX with zero as the empty aggregate, and
+an exact gather of the proposed slot. The pending active center's
+queried-slot vector is $(1,0,1,1)$, and each neighbor vector
+$(\text{pending},\text{owns}_c,\text{participates},\text{offers}_c)$ is
+one of
+\[
+(0,0,0,0),(0,1,0,0),(1,0,0,0),(1,0,0,1),(1,0,1,0),(1,0,1,1).
+\]
+If the COMMIT signs on all 64 type subsets accept exactly the subsets
+that contain neither the fixed-color conflict type nor the
+active-equal-offer conflict type, the rule is exact at any legal degree
+and palette in real arithmetic and preserves properness.
+\end{proposition}
+\begin{proof}
+MAX is associative, commutative, and idempotent, so multiplicities
+disappear. Nonnegative messages admit zero as the identity, and gathering
+the proposed slot removes the other slots. The 64 subsets therefore
+enumerate all possible aggregates. Excluding the two conflict types
+prevents collisions with old and with simultaneous colors, and induction
+gives safety. The proposition says nothing about progress.
+\end{proof}
+The proposition does not cover continuous preferences, residual-branch
+contexts, multiple offers, or SUM and MEAN aggregation. To check it on
+trained parameters, we enclose the float32-stored parameters as real
+coefficients with outward-rounded float64 intervals. A separate mode adds
+the $\gamma_{m+2}$ float32 affine error and a subnormal allowance. This
+mode assumes IEEE rounding, no overflow, and no TF32 or lower precision,
+so it does not cover arbitrary GPU kernels. None of the 45 selected Luby, Johansson, and Greedy policies used for extrapolation
+was certified by this test. This does not imply a reachable failure.
+
+\subsection{Identifiers}\label{app:ids}
+Some targets cannot be computed from anonymous observations. Consider an
+initial JP graph with two nodes, identical anonymous observations, and
+fixed private inputs. Swapping their distinct IDs changes the required
+action of the root from write to wait, without changing what it observes.
+\begin{proposition}[Observation indistinguishability]\label{prop:ids}
+If two admissible contexts have the same observation and different
+deterministic target actions, no deterministic function of that
+observation is correct on both. A randomized function cannot be almost
+surely correct on both.
+\end{proposition}
+\begin{proof}
+Equal inputs give equal outputs, or equal conditional output laws.
+Different point-mass targets cannot both be realized. For two
+equiprobable binary contexts, the average correctness is at most $1/2$.
+\end{proof}
+This elementary obstruction concerns the interface. It requires
+indistinguishability, not numerical closeness, and other rules can still
+solve coloring.
+
+\begin{table}[htbp]\centering\small
+\begin{tabular}{lrrrrr}
+\toprule JP representation & 94101 & 94102 & 94103 & 94104 & 94105 \\
+\midrule
+Without ids & 6/60 & 6/60 & 6/60 & 6/60 & 6/60 \\
+Numeric ids & 13/60 & 11/60 & 6/60 & 26/60 & 15/60 \\
+Numeric differences & 16/60 & 15/60 & 19/60 & 31/60 & 20/60 \\
+Relative comparisons & 60/60 & 60/60 & 60/60 & 60/60 & 60/60 \\
+\bottomrule
+\end{tabular}
+\caption{Exploratory control for how JP receives identifiers (E1), with
+the same dimensions and initialization, 3,000 labels, and 500 updates.
+Entries are successes out of 60 development runs, not final tests.}
+\label{tab:ids}
+\end{table}
+Table~\ref{tab:ids} shows that the representation matters at this budget.
+With relative comparisons, every seed succeeds in all 60 development
+runs. With raw IDs or ID differences, success is low and varies across
+seeds. Numeric IDs and differences still contain the order information,
+so these finite failures do not show that the networks cannot learn it.
+Signs remove the need to resolve gaps as small as $1/65536$, but they must
+come from one coherent order. BE, in contrast, uses actual ID arithmetic,
+and increasing numeric transformations of the IDs need not preserve its
+polynomial trajectory.
+\subsection{Repair and progress conditions}
+\label{app:progress}
+\label{sec:interpretation}
+
+This subsection collects the conditions behind the failures discussed in
+Section~5.3.
+
+\paragraph{Repair in GM.}
+Whether a skipped repair breaks a GM run depends on the rest of the
+repair queue. Two conditions together suffice for a proper final
+coloring: the marks must cover every edge that is in conflict after the
+speculative assignment, and every queued vertex must then write a color
+that is free at that moment. Under these conditions, the last repaired
+endpoint of an edge that was in conflict avoids the color of the other
+endpoint, and an edge with no repaired endpoint was already proper. The
+conditions are sufficient but not necessary. If a failed repair leaves an
+edge monochromatic and neither endpoint changes color afterwards, the
+edge remains in conflict at the end. If another queued endpoint later
+writes a free color, the edge can still be resolved. For example, take a
+path on three vertices with identifiers $1,2,3$ in this order, each
+forming its own block, all assigned color~0 in the same schedule slot.
+DETECT marks vertices~1 and~2. If the repair of vertex~1 is skipped and
+vertex~2 is repaired to color~1, the result $(0,1,0)$ is proper, and this
+is a legal run of the schedule. A rejected repair must therefore be
+judged together with the rest of the queue.
+
+\paragraph{Progress of the anonymous rules.}
+For the anonymous rules, exact confirmation keeps the coloring proper
+when proposals respect the palettes and current colors, but it does not
+by itself ensure progress. With fresh independent private draws,
+Equation~\eqref{eq:progress} gives the probability that a vertex writes,
+and Proposition~\ref{prop:diffuse} bounds it from below under hypotheses
+that hold for the exact always-active Johansson rule. These hypotheses
+include independence between vertices and a bound on the probability
+that a neighbor offers any particular color, and they are not established
+for the learned policies. In the Johansson failure of
+Section~5.3, the proposals of two neighbors
+coincide on every draw that we observed, and
+Counterexample~\ref{ex:stalled} shows that coincident deterministic
+proposals can make progress impossible. For GM, the repair condition
+above explains both a correct rejection that leaves a conflict and an
+omitted repair that causes no failure. The two interventions of
+Figure~4 distinguish these mechanisms in two
+runs, and we did not classify the remaining failures at this level.
+
+\paragraph{Certifying COMMIT.}
+Appendix~\ref{app:math} gives a sufficient condition under which COMMIT
+is exact at any legal degree and palette. It requires sign inequalities
+on all 64 subsets of neighbor types, and it does not cover candidate
+diversity, scheduled repair, or invariance to the palette context. None
+of the 45 selected Luby, Johansson, and Greedy policies is certified by
+this test, although this does not imply that they fail. The identifier
+obstruction and the representation controls of Appendix~\ref{app:ids}
+are separate from this numerical sensitivity.
+
+\paragraph{Reproduction of the failed runs.}
+For each of the 15 failed policy--condition cells of the extrapolation
+experiment, the replay reproduces the success counts, the identities of
+the failed cases, the failure classes, and the proposal and confirmation
+counters. For each failed cell we also replayed its first failed run
+within the original inference batch, and this replay matches the
+complete final vectors, statuses, and step counts. In the component
+replacements of Section~6.3, the six unchanged policies
+regenerate their 6,000 original terminal vectors, statuses, step counts,
+and invariant flags, and the 30,000 replayed runs show no technical
+errors.
+
+\section{Protocols and Training Details}\label{app:protocols}
+This appendix gives the training settings, the statistical interpretation
+of the base-domain results, the protocol of the prospective study, the
+adaptation of the inputs used for extrapolation, and the procedures of label
+acquisition and model selection. Raw rows, audits per seed, and provenance
+records are in the repository (Appendix~\ref{app:repro}).
+
+\subsection{Training settings}\label{app:training}
+Table~\ref{tab:native21} lists the selected combinations behind the
+result of Section~5.1 of the main paper. The first series uses seeds
+83101--83105, and the second series uses seeds 94101--94105.
+
+\begin{longtable}{lllrrrr}
+\caption{Selected combinations in the base domain: acquired labels per
+seed (a range where seeds differ), updates, and total parameters. Entries
+of 999 are the labels actually acquired under the nominal budget of
+$10^3$ (Appendix~\ref{app:selection}). Every row has five policies, each
+with 1,000/1,000 successes.}
+\label{tab:native21}\\
+\toprule Teacher & Architecture & Series & Labels & Updates & Parameters & Pass \\
+\midrule\endfirsthead
+\toprule Teacher & Architecture & Series & Labels & Updates & Parameters & Pass \\
+\midrule\endhead
+Luby & E1 & First & 999 & 500 & 16035 & 5/5 \\
+Luby & DeepSets & First & 3000 & 500 & 17907 & 5/5 \\
+Luby & Transformer & First & 999 & 500 & 16995 & 5/5 \\
+Johansson & E1 & First & 999 & 500 & 16035 & 5/5 \\
+Johansson & DeepSets & First & 999 & 500 & 17907 & 5/5 \\
+Johansson & Transformer & First & 999 & 500 & 16995 & 5/5 \\
+ColorTrials & E1 & Second & 70000 & 4000 & 19396 & 5/5 \\
+ColorTrials & DeepSets & Second & 70000 & 4000 & 21268 & 5/5 \\
+ColorTrials & Transformer & Second & 70000 & 4000 & 20356 & 5/5 \\
+JP & E1 & First & 999 & 500 & 19396 & 5/5 \\
+JP & DeepSets & First & 999 & 500 & 21268 & 5/5 \\
+JP & Transformer & First & 999 & 500 & 20356 & 5/5 \\
+BE & E1 & Second & 6776 & 4000 & 19396 & 5/5 \\
+BE & DeepSets & Second & 6776 & 4000 & 21268 & 5/5 \\
+BE & Transformer & Second & 6776 & 4000 & 20356 & 5/5 \\
+GM & E1 & Second & 6104--6120 & 500 & 19396 & 5/5 \\
+GM & DeepSets & Second & 6104--6120 & 500 & 21268 & 5/5 \\
+GM & Transformer & Second & 6104--6120 & 500 & 20356 & 5/5 \\
+Greedy & E1 & First & 999 & 500 & 16035 & 5/5 \\
+Greedy & DeepSets & First & 999 & 500 & 17907 & 5/5 \\
+Greedy & Transformer & First & 999 & 500 & 16995 & 5/5 \\
+\bottomrule
+\end{longtable}
+
+The label budgets of the first series are prefixes of a common stored set
+that reuse labels and seeds. They are therefore neither independent
+replications nor a measurement of theoretical sample complexity. The
+second series is evaluated separately and does not change the status of
+any candidate of the first series that did not pass.
+
+\paragraph{Optimizer control.}
+A separate E1 control isolates the effect of optimization. For Luby, JP,
+and BE, it compares 500 and 1,500 updates at a nominal budget of 3,000
+native labels, with five paired seeds and new final random tapes. Only the
+number of updates differs along the same training lineage. Luby and JP
+complete all 1,000 runs per seed at both update counts. BE improves from
+72, 90, 84, 92, and 42 successes per 1,000 at 500 updates to 1,000 in
+every seed at 1,500 updates. This is the clearest effect of optimization
+at controlled resources in our evidence. It concerns these stored sets and
+seeds only, and it identifies neither an effect of CF training nor an
+optimal or monotone number of updates.
+
+\subsection{Statistical interpretation of base-domain coverage}\label{app:coverage}
+The final tests use graphs with 32, 48, and 64 vertices. The test set of
+the first series is a weighted mixture of seven graph strata, and that of
+the second series consists of ten strata of 100 runs each. The 105,000
+successful runs come from 105 selected policies. They do not estimate the
+success probability of an average policy, and the five training seeds are
+the units of replication.
+
+Assume independent Bernoulli trials with a common success probability. A
+result of 1,000/1,000 then gives a pointwise two-sided 95\%
+Clopper--Pearson lower limit \citep{clopper1934use} of
+$0.025^{1/1000}=0.996318$, and the one-sided limit is
+$0.05^{1/1000}=0.997009$. Now suppose that the strata are fixed and
+independent and have different success probabilities. The AM--GM
+inequality then makes the zero-failure formula conservative for the
+weighted average, although not for each stratum. No simultaneous
+guarantee over all policies follows, and a selected successful budget is
+not a theoretical minimum. The interpretation at the level of runs also
+assumes that batching does not change the semantics of a run. The
+separation of messages in real arithmetic supports this assumption. We
+have not certified numerical neutrality across all floating-point batch
+contexts.
+
+The budget sweep of the first series left nine teacher--architecture
+combinations without five passing checkpoints at 500 updates. These are
+not impossibility results. The repository lists all failed candidates and
+runs, separately from the selected set.
+
+\subsection{Prospective study: protocol and outcomes}\label{app:prospective}
+Table~\ref{tab:prospective-seeds} reports every seed of the prospective
+study of Section~6.2.
+
+{\small
+\begin{longtable}{llrrrrr}
+\caption{Final outcomes for all forty policies of the prospective study.
+BA is a percentage and differences are in percentage points. Successes
+are out of 1,000 runs per policy. B denotes the baseline variant.}
+\label{tab:prospective-seeds}\\
+\toprule Teacher & Seed & B BA & CF BA & Difference & B success & CF success \\
+\midrule\endfirsthead
+\toprule Teacher & Seed & B BA & CF BA & Difference & B success & CF success \\
+\midrule\endhead
+BE & 105001 & 99.435 & 52.756 & -46.679 & 1000 & 100 \\
+BE & 105002 & 99.334 & 99.872 & +0.538 & 1000 & 1000 \\
+BE & 105003 & 99.539 & 99.987 & +0.448 & 1000 & 1000 \\
+BE & 105004 & 50.193 & 99.923 & +49.730 & 1000 & 1000 \\
+BE & 105005 & 50.320 & 99.885 & +49.565 & 1000 & 1000 \\
+BE & 105006 & 99.152 & 99.897 & +0.746 & 1000 & 1000 \\
+BE & 105007 & 50.348 & 99.923 & +49.575 & 1000 & 1000 \\
+BE & 105008 & 99.195 & 52.094 & -47.101 & 1000 & 101 \\
+BE & 105009 & 99.462 & 99.859 & +0.397 & 1000 & 1000 \\
+BE & 105010 & 99.451 & 99.949 & +0.498 & 204 & 204 \\
+GM & 105001 & 50.000 & 100.000 & +50.000 & 1000 & 1000 \\
+GM & 105002 & 50.000 & 100.000 & +50.000 & 1000 & 1000 \\
+GM & 105003 & 50.000 & 100.000 & +50.000 & 1000 & 1000 \\
+GM & 105004 & 50.000 & 100.000 & +50.000 & 1000 & 1000 \\
+GM & 105005 & 50.000 & 100.000 & +50.000 & 1000 & 1000 \\
+GM & 105006 & 50.000 & 100.000 & +50.000 & 1000 & 1000 \\
+GM & 105007 & 50.000 & 100.000 & +50.000 & 1000 & 1000 \\
+GM & 105008 & 50.000 & 100.000 & +50.000 & 1000 & 1000 \\
+GM & 105009 & 50.000 & 100.000 & +50.000 & 1000 & 1000 \\
+GM & 105010 & 50.000 & 100.000 & +50.000 & 1000 & 1000 \\
+\bottomrule
+\end{longtable}
+}
+
+\paragraph{Label accounting and fixed parameters.}
+Each pair physically acquires 10,200 optimization labels: a shared base
+of 3,000 native labels and two auxiliary sets of 3,600 labels each. Each
+policy accesses 6,600 of them, so the shared physical acquisition and the
+summed access per policy differ. The shared auxiliary context contains
+7,200 root participation and candidate values, plus the values of real
+neighbors. All training stops at update 1,500. The sources and the
+configuration were fixed before any training of the study. The forty sets of learned parameters were fixed on 30 October 2026, before any test data were
+generated. No final outcome was used to select a checkpoint, change the
+protocol, exclude a seed, or replace a policy. The record of the fixed
+sources covers the files that it lists. It does not lock every transitive
+dependency or the environment.
+
+\subsubsection{Acquisition and sufficient key}\label{app:prospective-method}
+Color queries use four option indices, $c_v\in\{0,1,2,3\}$, graphs
+of maximum degree at most three, and legal teacher-prefix states. The
+auxiliary and diagnostic graph streams use separate seed streams, with
+sizes 8, 12, 16, 24 and 28, 36, respectively.
+
+For each queried color, $w_j$ is the permission, and the remaining
+quantities are defined as follows.
+\begin{itemize}
+\item $u_j$ is the supplied pending-or-permitted bit in GM. In BE,
+$u_j=1$ at the queried stage.
+\item $b_j$ indicates the current own color for $c_v$ in GM. In BE,
+$b_j=0$.
+\item $o_{vj}$ is the neighbor's occupancy of the receiver's queried KW
+option in BE, and $b_j$ in GM.
+\item In KW, $\kappa_v=\operatorname{sgn}(a_v-q)$ with
+$q=\lceil4B/5\rceil$. In GM, $\kappa_v=0$. Here $a_v$ is the
+auxiliary color, distinct from the queried option index $c_v$.
+\item GM also supplies $\sigma_{vj}=\operatorname{sgn}(ID_j-ID_v)$ and
+the same-slot indicator $\tau_{vj}$. Both are zero at the queried stage of
+BE.
+\end{itemize}
+With the actual supplied messages $p_j,c_j$, define
+\[
+ r_v=(u_v,b_v,p_v,\mathbf1[u_v>1/2]),\qquad
+ m_{vj}=(u_j,o_{vj},p_j,\mathbf1[u_j>1/2\ \land\ c_j=c_v],
+             \sigma_{vj},\tau_{vj}),
+\]
+\[
+ K=(T,\phi,w_v,\kappa_v,r_v,
+       \operatorname{sort}\{m_{vj}:j\in N(v)\}).
+\]
+The neighbor collection is a set, so identical message types appear once.
+The key is sufficient for the fixed-weight MAX computation on the queried
+slot. It is not a minimal reference-rule quotient, a proposal key, or a classifier
+of LINIAL or DETECT. The code represents the BE offset as a signed encoded
+offset whose sign is exactly $\operatorname{sgn}(a_v-q)$.
+
+The key is serialized in a fixed way and hashed with SHA256, and the
+types whose hash value is divisible by five are held out. This reserves
+20\% of the hash buckets, which need not be exactly 20\% of the observed
+types or occurrences. The exact serialization and the salt are part of
+the released code (Appendix~\ref{app:repro}).
+
+Acquisition proceeds in four steps.
+\begin{enumerate}
+\item Native base labels are retained until the budget of 3,000
+components is filled. Base queries in color phases must have training
+keys. LINIAL and DETECT use their own native labels and are not filtered.
+\item In each auxiliary color-phase batch with an unfilled quota,
+candidate roots are enumerated with a running cursor $i$ before any
+filtering. With $k=i\bmod4$, the queried option becomes
+$c'_v=(c_v+k)\bmod4$. An independent uniform value is drawn for every
+considered root. The participation of the root is $p'_v=w_v$, except when
+$k=3$ and the draw is below $1/4$; then $p'_v=0$. All participation and
+candidate values of real neighbors stay native. The cursor advances for
+every considered root, including rejected ones.
+\item A root is retained for training only when both $K(S,p,c)$ and
+$K(S,p',c')$ are training types. The quotas are 3,600 KW queries, or
+1,800 ASSIGN and 1,800 REPAIR queries. Labels are computed only after
+this filter. The baseline variant receives one native COMMIT label, and the counterfactual variant receives one COMMIT label for the changed query on the same state.
+\item After the forty policies are fixed, the diagnostic stream applies
+the same change and retains a root only if the key of its changed query is
+held out. The native key is unrestricted at test. Exactly 4,000 KW
+queries, or 2,000 ASSIGN and 2,000 REPAIR queries, are retained per seed,
+without filtering on the truth labels.
+\end{enumerate}
+Filtering can change the frequencies of offsets and silences, so the
+silence probability before filtering does not determine the retained
+distribution. No phase quota balances positive and negative labels within
+a phase.
+\subsection{Implementation and variable-degree representation}
+\label{app:adapter}
+
+The implementation uses float32 observations and a separate PCG64 stream
+for each purpose. Every experiment, including the anonymous ones, is
+restricted to $1\le n\le65536$. This limit comes from the software, and
+the algorithms do not require it.
+
+Training inputs are fixed to four colors and three neighbor positions. To
+run the same learned parameters on graphs of higher degree, the extrapolation experiments
+use a sparse structural adapter, which we call the \emph{input adapter}. We checked it against the original computation on base-domain
+inputs. The check covers 195 checkpoints: the 105 selected ones and the 90
+matched and passive controls of the second series. Of these, 150 belong to
+the six extensible teachers and 45 to BE. Across the 150 extensible
+checkpoints, the adapter changed none of 21,630 hard decisions, and the
+largest logit difference was $1.526\times10^{-5}$. A separate set of 1,170
+runs, on six small base-domain graphs per checkpoint, covers all 195
+checkpoints. All 1,170 runs end in a correct coloring with every checked
+invariant satisfied. For the 150 extensible checkpoints, the adapted
+computation also reproduces every terminal coloring. These checks cover a
+finite set of inputs and kernels.
+
+Outside the base domain, the design of the input adapter affects
+behavior. Under extrapolation, ColorTrials divides preferences by $\Delta$. In the
+base domain this coincides with division by three, and outside it the
+scaling changes the responses of the policies
+(Appendix~\ref{app:scale}). For the policies with a residual
+branch (JP, ColorTrials, and GM among the extensible teachers),
+participation averages first-stage features over the valid palette slots
+of each receiver. The fixed parameters thus run through an explicitly adapted
+computation, in which palette membership is one of several adaptations.
+\subsection{Counterfactual labels in the second series}
+\label{app:acquisition}
+
+In the second series (seeds 94101--94105), each root of a color phase
+receives four stored query variants. Variant $j\in\{0,1,2,3\}$ queries the
+option $j$ positions after the native candidate, modulo four. The
+participation of the root is set to its permission, which can make an
+ineligible BE root active. In variant~3 only, an independent draw silences
+the root with probability $1/4$.
+
+Neighbor messages are changed only for Luby, Johansson, and JP. With
+probability $1/4$, the candidate of each neighbor is replaced by a uniform
+draw from the four colors, and each permitted participation bit is flipped
+with probability $0.15$. Variant~1 then overrides these messages: every
+permitted neighbor participates and offers the queried color of the root.
+The other teachers keep their native neighbor messages. In all cases,
+every participation bit is finally masked by permission.
+
+Everything else is held fixed: the state, private draws and preferences,
+permissions, IDs, phase clock, and derived equalities. The reference rule then recomputes the label on the changed messages. Silencing occurs in only one
+of four equally weighted variants, so a permitted root is silenced in
+$1/16$ of its variants and not in $1/4$. The prospective study of
+Section~6.2 uses a single query per root and filters by
+type, so these frequencies do not carry over to it.
+
+\subsection{Label accounting, selection, and replication}
+\label{app:selection}
+
+We account separately for acquired component labels, access per policy,
+presentations, updates, bytes, and CPU time. Replaying a stored label
+counts as optimization and adds no supervision. When several policies
+share a stored set of labels, its acquisition is charged once, and the
+access of each policy is charged separately.
+
+The budget sweep of the first series trains five seeds at each of seven
+nominal label budgets between $10^3$ and $10^6$, for 500 updates each.
+Across seven teachers and three architectures, this gives 735 policies.
+The budgets are nominal targets, and under the smallest one the selected
+checkpoints acquire 999 labels (Appendix~\ref{app:training}). The later
+series save checkpoints at 500, 1,500, and 4,000 updates.
+
+Model selection followed a fixed order. Before any final test, we enlarged
+the development set from 60 to 300 runs. We then fixed five candidate
+checkpoints by their hashes, together with a disjoint stream of seeds for
+the final test, and only afterwards ran a single final test of 1,000 runs
+per policy. Later follow-up experiments use new seed streams, and the
+repository lists all candidates that failed. These steps are recorded
+locally through Git and the provenance of the artifacts. They were not
+preregistered with an external timestamp. The repository contains the full
+budget, the provenance records, and the costs (Appendix~\ref{app:repro}).
+\section{Additional Experiments}
+\label{app:additional}
+
+This appendix reports experiments that support the main text and are not
+needed to follow it.
+
+\subsection{Control sets of the extrapolation experiment}
+\label{app:transfer-controls}
+
+This subsection adds details on the two control sets of
+Section~5.2. The thirty earlier ColorTrials policies
+of the second set were trained for 4,000 updates.
+
+Over the primary and control sets together, 808,413 of the 810,000 runs
+succeed, as counted from the reconstructed raw colors. The 1,587 failures
+(1,559 collisions and 28 cutoffs) are confined to 15 of the 810
+checkpoint--condition cells, two in the primary set and thirteen in the
+control sets. A collision is a failed run in which two adjacent vertices hold the same
+color when the run stops, and a cutoff is a run that reaches the step
+horizon. This total pools policies and does not estimate the success
+rate of an average algorithm.
+
+Two of the thirteen control cells are the matched and passive variants of the
+GM/Transformer seed of Section~5.3. The other
+eleven all belong to three matched E1 ColorTrials checkpoints. They
+include failures at degree three and incorrect simultaneous confirmations,
+so higher degree cannot account for all of them. In these policies,
+discrepancies in the learned availability thresholds serve as latent
+calibration diagnostics and are not supervised availability errors. None
+of them, including the earliest, explains a final failure by itself. The
+repository lists every cell (Appendix~\ref{app:repro}).
+
+\subsection{Extrapolation and the way of training}
+\label{app:transfer-acquisition}
+
+A separate extrapolation experiment asks whether the way of training matters under extrapolation. It evaluates the GM and ColorTrials policies of the
+label-budget study (Appendix~\ref{sec:additional}): passive, matched, and
+CF training, each at two label budgets, with five seeds and the checkpoint
+at 4,000 updates, under four conditions with $n=64$. All 240,000 runs
+succeed. The GM policies never emit an invalid proposal on this test set,
+so an advantage in rejecting such proposals has no opportunity to appear.
+ColorTrials does emit invalid proposals, and every variant rejects enough of
+them to finish. This experiment uses separate policies and cases, so we do
+not pool it with the 810,000 runs above.
+
+\subsection{Exploratory runs at larger sizes and degrees}
+\label{app:pilots}
+
+Two exploratory pilots extended the tested range. The first covered degrees
+up to 200 at $n=256$, sizes up to 1,024 at degrees 3 or 10, and heterogeneous
+and degree-palette cases. It completed 3,526 of 3,570 runs, with two collisions
+and 42 ColorTrials resource cutoffs. A ten-second cap was applied to unfinished
+dense ColorTrials cells after some longer degree-50 runs had succeeded, so
+resource horizons differed. The second pilot completed all 240 runs of sixty
+Luby, Johansson, ColorTrials and JP checkpoints at $n\in\{2048,4096\}$ and
+degrees 3 and 10, using four graphs and twenty tapes. Each checkpoint received
+one run per cell in these pilots. GM and Greedy were tested up to size 1,024;
+BE was excluded. These exploratory results do not extend the confirmed range
+of Section~5.2.
+
+\subsection{Scale of the ColorTrials preferences}
+\label{app:scale}
+
+Raising the degree also changes the size $K$ of the global palette and the
+range of the ColorTrials preferences, which confounds the effect of
+degree. A probe run after the extrapolation experiment separates part of this
+confound. It keeps the degree of an edge endpoint at one and its palette at $\{0,1\}$, while a separate star raises the global $\Delta$.
+Preferences $\Delta$ and $\Delta-1$ make the endpoint the strict winner of
+color zero. Under the main encoding, which divides preferences by
+$\Delta$, all fifteen primary CF ColorTrials policies accept the queried
+proposal at degrees three and five, and they reject it from degree ten
+onward. The earlier encoding, which divides preferences by three, changes
+some responses and does not fix every tested case. Both encodings preserve
+the order of the preferences. The probe shows that fixed policies are
+sensitive to scale. It identifies no effect of degree that is independent
+of $K$ and of the scale of the private inputs.
+\subsection{Novelty of the test queries in the BE comparison}
+\label{app:novelty}
+
+Reconstructing the query generator reproduces the numerators of
+Tables~6 and~6. Only 91 of 499,200 query
+occurrences match a complete serialized training query, all in one seed;
+most nevertheless share a sufficient type with training. The unseen-type
+subsets contain both labels in every seed, and all three variants accept every
+positive query. These subsets come from the development set. Novelty is
+measured against the union of native and stored CF training types across
+variants. Per-seed counts, confusion matrices and type frequencies are available
+in the repository (Appendix~\ref{app:repro}).
+
+\subsection{Other teachers and shared COMMIT parameters}
+\label{app:other-teachers}
+
+The accuracies of GM and ColorTrials reported in
+Section~6.1 are measured after the same number of
+updates as BE. Their denominators vary by seed, so we treat these results
+as supporting evidence.
+
+Comparisons between architectures in the second series are not
+independent. For BE and GM, the COMMIT tensors trained with CF supervision
+are identical across the three architectures at the update counts that we
+checked, because the second-stage losses with fixed proposals never reach
+the palette scorer. These comparisons therefore supply five paired
+replicates of COMMIT per update count, and not fifteen independent
+replicates across architectures. ColorTrials couples its second-stage
+gradients to the scoring of proposals, so its tensors do differ across
+architectures.
+\subsection{Checks made after the test of the prospective study}
+\label{app:prospective-audit}
+
+The checks of this subsection were added after we inspected the test
+results of the prospective study (Section~6.2). They are
+descriptive, and they change neither the primary endpoint nor any reported
+outcome.
+
+\paragraph{A programmed rule.}
+The first check is a programmed rule, $G_v=E_vp_v$, which accepts exactly
+when the root is eligible and participates, whatever the occupancy. It
+needs no training and is given for reference.
+
+\begin{table}[htbp]\centering\small
+\begin{tabular}{llrr}
+\toprule Teacher & Procedure & BA (\%) & Equal-type acc. (\%) \\
+\midrule
+BE & Baseline & 84.64 & 51.70 \\
+BE & CF & 90.41 & 86.94 \\
+BE & Eligibility/participation & 99.71 & 81.27 \\
+GM & Baseline & 50.00 & 35.44 \\
+GM & CF & 100.00 & 100.00 \\
+GM & Eligibility/participation & 53.03 & 62.34 \\
+\bottomrule
+\end{tabular}
+\caption{Scores on the test queries of the prospective study, with the
+same key of the sufficient type, as means over ten seeds. The programmed
+eligibility/participation rule ignores occupancy and was added after the
+test. BA averages sensitivity and specificity. Equal-type accuracy
+averages first within each distinct type and then across the types of a
+seed.}
+\label{tab:prospective-controls}
+\end{table}
+
+For BE, this rule is informative. It reaches 99.7\% balanced accuracy,
+more than the counterfactual variant (90.4\%), although it ignores occupancy entirely. Its
+equal-type accuracy is lower than that of the counterfactual variant (81.3\% against
+86.9\%). The reason is that a single negative type accounts for about
+95\% of the 4,000 queries of each BE test set. Balancing the two classes
+does not correct the imbalance among the negative types. A high balanced
+accuracy weighted by occurrence therefore does not show that a policy has
+learned the occupancy condition.
+
+The counts at eligible, participating BE roots make this concrete. Pooled
+over the ten seeds, the baseline policies and the programmed rule accept
+all 995 free options and also all 228 occupied ones. The CF policies
+reject all 228 occupied options and accept only 814 of the 995 free ones.
+These pooled counts are descriptive. The repository reports the full
+confusion counts by stratum (Appendix~\ref{app:repro}).
+
+For GM, the explanation is direct. In the ASSIGN and REPAIR phases, the
+baseline variant receives about 4,350 positive COMMIT labels per seed and no
+negative one. The counterfactual variant receives about 1,000 to 1,100 negative labels,
+and each test set contains about 2,400 to 2,500 negative queries. The
+baseline policy accepts every test query, which gives exactly 50\%
+balanced accuracy. The contrast shows that CF training teaches rejections
+that native supervision of the color phases never contains. DETECT has its
+own positive and negative conflict labels and is excluded from these
+counts.
+
+\paragraph{Variety of the held-out queries.}
+The held-out test is less varied than its size suggests. Each BE seed
+contains 17--23 distinct sufficient types among its test queries, and each
+GM seed 82--92, although both have 4,000 queries. In addition, these color
+reference rules satisfy $O_T=E_vp_v(1-o_v)$, where $o_v$ indicates whether the
+queried option is occupied. The tuple $(\text{phase},E_v,p_v,o_v)$, the logical configuration of
+Section~6.2, therefore already determines the reference rule. The training data of the counterfactual variant contain
+logical configurations that cover more than 99\% of the BE test queries
+and all of the GM test queries. The training data of the baseline variant
+cover about 2--3\% in BE and 38--40\% in GM. The same test is therefore
+far less new, in this logical sense, for the counterfactual variant than for the baseline
+variant, and equal numbers of labels imply neither equal information nor equal
+coverage.
+
+The held-out types remain disjoint from the training types, because the
+partition is defined on sufficient types and not on logical
+configurations. Measuring extrapolation to new logical conditions would
+require a test restricted to logical configurations that are new, which we
+did not run. The repository gives the counts per seed and the logical
+overlap (Appendix~\ref{app:repro}).
+\paragraph{The three BE seeds with failed runs.}
+Two different defects explain the failed runs of BE. In seeds 105001 and
+105008, where success deteriorates under CF training, the COMMIT module of
+the counterfactual variant fits its training data almost perfectly. Its balanced accuracy
+on the 3,600 acquired auxiliary queries is 99.5\% and 100\%,
+respectively. On the held-out types it falls to about 52\%. Both policies
+visited every auxiliary query during training. The problem is therefore
+one of generalization across types of input, and not one of fitting the
+acquired labels. The data identify neither a cause in the optimization
+nor a limit of the architecture.
+
+All 181 wrong rejections on the test queries, 98 and 83 in the two seeds,
+occur at queries with no participating neighbor. They all lie exactly at
+the eligibility boundary, where the signed KW offset
+$\kappa=\operatorname{sgn}(a_v-q)$ is zero, as for the center of the
+example of Section~3. They are distinct from the defect with participating neighbors that the
+follow-up of Appendix~\ref{sec:additional} addresses. On queries with an eligible,
+silent root, the CF policies make 81 wrong confirmations, against 42 for
+the baseline policies. During a run, participation masks these bits
+(Section~6.3 of the main paper).
+
+Seed 105010 shows a different defect. Both variants complete 204 of 1,000
+runs, although the balanced accuracy of COMMIT on the test queries is high
+(99.45\% for the baseline variant and 99.95\% for the counterfactual variant). The defect lies
+earlier. The first stage, which both variants share, fails to participate at
+13 of 118 eligible test roots. We replayed the first 32 cases of the test
+set of the baseline variant. The first invariant violation appears in its
+first case, a path on 32 vertices. At step~7, the fifth KW
+reduction, the bound drops from 21 to 17. Vertex~31 holds auxiliary color
+17 and must recolor. It stays at 17 because its participation is false.
+Its proposed value, 12, is free, and changing only the participation of
+the root makes COMMIT accept it. The state thus shows an omission before
+COMMIT, and no wrong rejection of the message that was actually sent.
+These checks involve no retuning or continued rescue run. They do not
+estimate the distribution of causes over all failed runs
+(Appendix~\ref{app:repro}).
+\subsection{Label budgets and neighbor messages}
+\label{sec:additional}
+
+A third study, the \emph{label-budget study}, asks how the number of
+labels affects these comparisons. It trains E1 policies for BE, GM, and
+ColorTrials, with five new paired seeds per teacher (95101--95105) and
+4,000 updates. For each teacher, it compares passive, matched, and CF
+training at a low and a high number of acquired labels. BE has two
+additional counterfactual variants. The first removes the queries that force an ineligible
+root to participate. The second holds out occupied queries at late KW
+bounds. This gives 100 trained policies in total. Checkpoints at 1,500
+updates serve as a secondary evaluation point, and all seed streams for
+training, counterfactual queries, and autonomous runs are new. Counterfactual
+is evaluated on the \emph{standard family} of queries, which poses the
+four variants of Appendix~\ref{app:acquisition} at every permitted root of
+a color phase.
+
+The label counts are matched as closely as the groups of labels allow. The
+high-budget passive and matched variants acquire additional native runs. The
+low-budget counterfactual variant removes stored counterfactual labels to keep its total
+fixed. The resulting totals are nearly equal: 6,776 against 6,774 labels
+for BE, 70,000 against 69,999 for ColorTrials, and at most two labels
+apart per seed for GM. The variants still differ as complete training
+procedures, because the passive and matched variants receive no other source
+of informative negative labels for occupied options.
+
+\begin{table}[htbp]\centering\small
+\begin{tabular}{lrrcc}
+\toprule & \multicolumn{2}{c}{Counterfactual BA range (\%)} &
+\multicolumn{2}{c}{Functional successes /5,000} \\
+Teacher & Matched-high & CF-high & Matched-high & CF-high \\
+\midrule
+BE & 53.25--53.30 & 93.81--100 & 5,000 & 4,298 \\
+GM & 50 & 100 & 5,000 & 5,000 \\
+ColorTrials & 99.34--99.39 & 100 & 5,000 & 5,000 \\
+\bottomrule
+\end{tabular}
+\caption{The label-budget study, evaluated on the standard family of
+counterfactual queries, with five seeds and 4,000 updates. Its policies,
+queries, and endpoints differ from those of Table~7,
+so these results are not additional replicates of that study. Ranges are
+between seeds. Queries shared across variants are not independent replicates.}
+\label{tab:additional}
+\end{table}
+
+The counterfactual-accuracy results agree with the earlier studies
+(Table~\ref{tab:additional}). In every BE and GM pair, CF training
+improves balanced accuracy on the standard family. This holds even when
+the low-budget counterfactual variant is compared with the high-budget passive and matched
+variants. Completion again separates from these scores. The high-budget counterfactual variant
+of BE completes 4,298 of 5,000 runs, against 5,000 for its matched
+control. Across the eight BE variants, 32 of 40 checkpoints pass.
+
+Only two of five high-budget CF seeds meet the study's criterion of
+99\% BA on unseen sufficient types. The programmed eligibility/participation
+rule reaches 99.26\% BA on the standard queries. Holding out occupied queries
+at late KW bounds does not necessarily hold out new COMMIT inputs, since
+COMMIT does not read the numerical bound. Changes to neighbor messages also
+expose errors; high standard-query BA is already present at 1,500 updates.
+
+\paragraph{A follow-up with changed neighbor messages.}
+The errors exposed by neighbor messages suggested a direct test. After
+inspecting the results above, we fixed the design of a separate follow-up.
+It changes the neighbor messages in the high-budget CF training set of BE
+and keeps the roots, the queries at the roots, and all labels unchanged.
+The labels remain valid because, with occupancy fixed, the reference rule of BE ignores the participation and offering messages of the neighbors. We
+trained five new paired policies and evaluated them, together with the
+earlier policies as controls, on a new set of counterfactual queries and on
+a new set of 1,000 autonomous runs per policy.
+
+The change removes the errors exposed by neighbor messages. In all five
+seeds, the new variant accepts every positive query that has a participating
+neighbor not occupying the queried option, and it completes all 5,000
+runs. The original high-budget seed 95105 again rejects those positive
+queries and completes 301 of 1,000 runs, and its counterpart with changed
+neighbor messages completes all 1,000. This is a positive result for one
+change of context on a new test set. It addresses a different error from
+the wrong rejections at the eligibility boundary, without participating
+neighbors, in seeds 105001 and 105008 of the prospective study.
+\section{Reproduction Map}\label{app:repro}
+Code and experimental artifacts are available in the
+\href{https://github.com/mrioswilson/what-do-nns-learn-coloring}{project repository}.
+The repository provides the interfaces of the teachers, the reference rules, the training and evaluation drivers, the hashes of the
+checkpoints, and the seed streams of the evaluations. Each experiment has
+its own protocol and index of artifacts. The drivers regenerate
+counterfactual queries, autonomous runs, and component replacements from
+the stored checkpoints and fixed case generators. Large artifacts such as
+checkpoints and raw run records are distributed as release assets, and
+the documentation lists the commands to download, verify, and use them.
+
+The documentation maps each result of this paper to the summary file that
+contains its numbers and to the script that produces that file. A
+read-only script recomputes the main counts of the paper from these
+summaries. Audits per seed, confusion counts by stratum, inventories of
+failures, outcomes per component, costs of label generation, and
+provenance records that this paper does not reproduce are stored next to
+these summaries.
+
+Two summaries have no preserved generating script: the stratified BE
+counterfactual counts of Section~6 and the training state cited
+at the end of Section~3. The probe of proposal diversity
+for Johansson (Section~5.3) is recorded as a
+summary only, and its raw draws were not preserved.
+
+The training state cited in Section~3 comes from training
+seed 94101, root~0, immediately before step~13 (zero-based
+frame~12), with random tape 14094519662940050106. The stored snapshots of
+the reductions allow a replay from the second LINIAL stage through KW.
+Replaying the first LINIAL stage would also require the original
+assignment of identifiers.
+
+\bibliographystyle{plainnat}
+\bibliography{bibliografia}
+\end{document}

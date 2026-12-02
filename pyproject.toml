@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "what-do-nns-learn-coloring"
+version = "1.0.0"
+description = "Code and data for 'What Do Neural Networks Learn from Distributed Graph Coloring Algorithms?'"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "networkx",
+    "pandas",
+    "torch>=2.5",
+    "matplotlib",
+    "scipy",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
