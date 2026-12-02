@@ -144,3 +144,7 @@ results/        summaries, audits, manifests, and checkpoint hashes
 supplementary/  supplementary material (PDF and LaTeX source)
 tests/          unit tests of the code used in the paper
 ```
+
+## License
+
+MIT; see [`LICENSE`](LICENSE).
